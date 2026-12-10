@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Hörliste</title>
+<meta name="claude:search" content="Hörliste ist eine persönliche Merkliste für Podcasts, Hörbücher und Buchzusammenfassungen. Man fügt Links aus Spotify, Apple Podcasts oder Blinkist ein und öffnet sie mit einem Tipp in der passenden App. Dunkles Design mit großen Kacheln für die schnelle Bedienung vor der Autofahrt.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hörliste">
+<meta name="theme-color" content="#101114">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE: ruhig, direkt, fürs Handy im Auto gedacht
+   IDEA: ein Kassettenstapel neben dem Fahrersitz – jede Kachel ein Tonträger
+   PICTURE: die Liste selbst, große Kacheln mit Plattform-Marke
+   COLOUR and TYPE: fast schwarz, Plattformfarben als Marken, Systemschrift
+   LAYOUT: eine Spalte, Hinzufügen-Knopf fest unten im Daumenbereich */
+:root{color-scheme:dark;--bg:#101114;--card:#1b1d22;--card2:#24272e;--ink:#f3f3f5;--mute:#9a9ca5;--line:#2c2f37;--acc:#ffb547}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;min-height:100dvh;
+  padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 110px) max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 2px 18px}
+h1{font-size:34px;line-height:1.05;margin:0;letter-spacing:-.02em}
+.count{color:var(--mute);font-size:15px;margin-top:4px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,.tile:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.icon-btn{width:44px;height:44px;border-radius:22px;background:var(--card);display:grid;place-items:center;color:var(--mute)}
+.icon-btn[aria-pressed=true]{background:var(--acc);color:#111}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+li{display:flex;align-items:stretch;background:var(--card);border-radius:20px;overflow:hidden}
+.tile{flex:1;display:flex;align-items:center;gap:16px;padding:18px 16px;min-height:92px;text-align:left}
+.tile:active{background:var(--card2)}
+.badge{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:20px;color:#fff}
+.t{font-weight:650;font-size:18px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.p{color:var(--mute);font-size:14px;margin-top:3px}
+.side{display:flex;align-items:center;padding-right:8px;gap:2px}
+.side button{width:48px;height:48px;border-radius:24px;display:grid;place-items:center;color:var(--mute)}
+.side button:active{background:var(--card2)}
+.side .done{color:#7ad99a}
+.empty{text-align:center;color:var(--mute);padding:48px 20px;border:2px dashed var(--line);border-radius:20px}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.add{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);
+  width:min(560px,calc(100% - 32px));height:64px;border-radius:32px;background:var(--acc);color:#16120a;font-weight:750;font-size:19px;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;gap:10px}
+.add:active{filter:brightness(.92)}
+main{max-width:560px;margin:0 auto}
+/* Bottom sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.scrim.open{display:flex}
+.sheet{width:min(560px,100%);background:#1a1c21;border-radius:24px 24px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom) + 20px);display:grid;gap:14px}
+.sheet h2{margin:0;font-size:22px}
+.sheet p{margin:0;color:var(--mute);font-size:15px}
+label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px;width:100%}
+textarea{min-height:110px;font-size:13px;font-family:ui-monospace,Menlo,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1;min-height:52px;border-radius:16px;background:var(--card2);font-weight:650;padding:0 16px}
+.btn.pri{background:var(--acc);color:#16120a}
+.btn.warn{color:#ff8a80}
+.hint{font-size:14px;color:#ff8a80;min-height:1em}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 96px);background:#2d3038;border-radius:16px;
+  padding:10px 10px 10px 18px;display:none;align-items:center;gap:12px;z-index:9;box-shadow:0 8px 24px rgba(0,0,0,.4);width:max-content;max-width:calc(100% - 32px)}
+.toast.show{display:flex}
+.toast button{color:var(--acc);font-weight:700;min-height:44px;padding:0 10px}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Hörliste</h1><div class="count" id="count"></div></div>
+    <div class="row" style="flex-wrap:nowrap">
+      <button class="icon-btn" id="editBtn" aria-pressed="false" aria-label="Liste bearbeiten">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
+      <button class="icon-btn" id="menuBtn" aria-label="Einstellungen und Abgleich">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+    </div>
+  </header>
+  <ul id="list"></ul>
+</main>
+
+<button class="add" id="addBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Link einfügen</button>
+
+<div class="scrim" id="addSheet"><form class="sheet" id="addForm">
+  <h2>Neuer Eintrag</h2>
+  <p>In Spotify, Apple Podcasts oder Blinkist auf „Teilen“ und dann „Link kopieren“ tippen, danach hier einfügen.</p>
+  <label>Link<input id="fUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://open.spotify.com/episode/…"></label>
+  <label>Titel<input id="fTitle" type="text" autocomplete="off" placeholder="z. B. Gemischtes Hack – neue Folge"></label>
+  <div class="hint" id="fHint"></div>
+  <div class="row"><button type="button" class="btn" data-close>Abbrechen</button><button class="btn pri">Speichern</button></div>
+</form></div>
+
+<div class="scrim" id="doneSheet"><div class="sheet">
+  <h2 id="doneTitle">Fertig gehört?</h2>
+  <p>Wenn du fertig bist, verschwindet der Eintrag aus der Liste.</p>
+  <div class="row"><button class="btn" data-close>Noch nicht</button><button class="btn pri" id="doneYes">Ja, entfernen</button></div>
+</div></div>
+
+<div class="scrim" id="menuSheet"><div class="sheet">
+  <h2>Liste übertragen</h2>
+  <p>So bekommst du die Liste aufs iPad: hier „Liste kopieren“, auf dem iPad unten einfügen und „Übernehmen“ tippen.</p>
+  <button class="btn" id="copyList">Liste kopieren</button>
+  <label>Liste von einem anderen Gerät<textarea id="importText" placeholder="Hier einfügen …"></textarea></label>
+  <div class="hint" id="mHint"></div>
+  <div class="row"><button class="btn" data-close>Schließen</button><button class="btn pri" id="importBtn">Übernehmen</button></div>
+</div></div>
+
+<div class="toast" id="toast"><span id="toastText"></span><button id="undoBtn">Rückgängig</button></div>
+
+<script>
+{
+const KEY = 'hoerliste.items.v1';
+const PLATFORMS = {
+  spotify: {name:'Spotify', color:'#1DB954', mark:'S'},
+  apple:   {name:'Apple Podcasts', color:'#9B4DEB', mark:'P'},
+  blinkist:{name:'Blinkist', color:'#2CD8A8', mark:'B'},
+  audible: {name:'Audible', color:'#F29A1D', mark:'A'},
+  youtube: {name:'YouTube', color:'#E62117', mark:'▶'},
+  ard:     {name:'ARD Audiothek', color:'#0062A3', mark:'ARD'},
+  web:     {name:'Link', color:'#5B6170', mark:'↗'}
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let items = load();
+let editing = false, pendingDone = null, lastRemoved = null, toastTimer = null;
+
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(items)); } catch(e){} }
+
+/* Erkennt die Plattform und baut den Link, der direkt die App öffnet */
+function parse(raw){
+  const m = String(raw).match(/https?:\/\/[^\s<>"]+/i);
+  if(!m) return null;
+  let u; try { u = new URL(m[0]); } catch(e){ return null; }
+  const h = u.hostname.replace(/^www\./,'');
+  let platform = 'web', open = u.href, guess = '';
+  if(/(^|\.)spotify\.(com|link)$|^spoti\.fi$/.test(h)){
+    platform = 'spotify';
+    const s = u.pathname.match(/\/(episode|show|track|album|playlist|audiobook|artist)\/([A-Za-z0-9]+)/);
+    if(s && h === 'open.spotify.com') open = `spotify:${s[1]}:${s[2]}`;
+  } else if(h === 'podcasts.apple.com'){
+    platform = 'apple'; open = 'podcasts://' + u.host + u.pathname + u.search;
+    const s = u.pathname.match(/\/podcast\/([^/]+)\/id/); if(s) guess = slug(s[1]);
+  } else if(/blinkist\.(com|de|app\.link)$/.test(h)){
+    platform = 'blinkist';
+    const s = u.pathname.match(/\/(?:books|shows|episodes|audiobooks)\/([^/?#]+)/); if(s) guess = slug(s[1].replace(/-[a-f0-9]{24}$/,'').replace(/-en$|-de$/,''));
+  } else if(/audible\./.test(h)){
+    platform = 'audible';
+    const s = u.pathname.match(/\/pd\/([^/]+)\//); if(s) guess = slug(s[1].replace(/-(Hörbuch|Audiobook)$/i,''));
+  } else if(/(^|\.)youtube\.com$|^youtu\.be$/.test(h)){
+    platform = 'youtube';
+  } else if(/ardaudiothek\.de$/.test(h)){
+    platform = 'ard';
+    const s = u.pathname.match(/\/(?:episode|sendung)\/([^/]+)/); if(s) guess = slug(s[1]);
+  }
+  const text = String(raw).replace(m[0],'').trim().replace(/^[-–:,\s]+|[-–:,\s]+$/g,'');
+  return {url:u.href, open, platform, guess: text.length > 3 && text.length < 160 ? text : guess};
+}
+function slug(s){ try { s = decodeURIComponent(s); } catch(e){} s = s.replace(/[-_]+/g,' ').trim(); return s.charAt(0).toUpperCase() + s.slice(1); }
+
+/* Versucht den echten Titel zu laden (klappt nur, wenn der Dienst es erlaubt) */
+async function fetchTitle(p){
+  try {
+    if(p.platform === 'spotify'){
+      const r = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent(p.url));
+      if(r.ok){ const j = await r.json(); return j.title || ''; }
+    }
+    if(p.platform === 'youtube'){
+      const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(p.url));
+      if(r.ok){ const j = await r.json(); return j.title || ''; }
+    }
+    if(p.platform === 'apple'){
+      const id = new URL(p.url).searchParams.get('i');
+      if(id){ const r = await fetch('https://itunes.apple.com/lookup?id=' + id + '&entity=podcastEpisode');
+        if(r.ok){ const j = await r.json(); const e = (j.results||[]).find(x => String(x.trackId) === id); if(e) return e.trackName + (e.collectionName ? ' · ' + e.collectionName : ''); } }
+    }
+  } catch(e){}
+  return '';
+}
+
+function render(){
+  $('count').textContent = items.length ? (items.length === 1 ? '1 Eintrag' : items.length + ' Einträge') : '';
+  $('editBtn').setAttribute('aria-pressed', editing);
+  if(!items.length){
+    $('list').innerHTML = '<li class="empty" style="display:block;background:none"><b>Noch nichts auf der Liste</b>Kopiere in Spotify, Apple Podcasts oder Blinkist einen Link und tippe unten auf „Link einfügen“.</li>';
+    return;
+  }
+  $('list').innerHTML = items.map((it, i) => {
+    const pf = PLATFORMS[it.platform] || PLATFORMS.web;
+    const side = editing
+      ? `<button data-act="up" data-i="${i}" aria-label="Nach oben" ${i ? '' : 'disabled style="opacity:.3"'}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+         <button data-act="rename" data-i="${i}" aria-label="Umbenennen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>`
+      : `<button class="done" data-act="done" data-i="${i}" aria-label="Fertig gehört"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`;
+    return `<li><button class="tile" data-act="open" data-i="${i}">
+      <span class="badge" style="background:${pf.color};${pf.mark.length > 2 ? 'font-size:14px' : ''}">${esc(pf.mark)}</span>
+      <span><span class="t">${esc(it.title || 'Ohne Titel')}</span><span class="p">${esc(pf.name)}</span></span>
+    </button><div class="side">${side}</div></li>`;
+  }).join('');
+}
+
+function openItem(i){
+  const it = items[i]; if(!it) return;
+  pendingDone = it.id;
+  try { sessionStorage.setItem('hoerliste.pending', it.id); } catch(e){}
+  if(/^https?:/.test(it.open)){ const w = window.open(it.open, '_blank'); if(!w) window.location.href = it.open; }
+  else window.location.href = it.open;
+}
+
+function remove(id){
+  const i = items.findIndex(x => x.id === id); if(i < 0) return;
+  lastRemoved = {item: items[i], index: i};
+  items.splice(i, 1); save(); render();
+  toast('„' + (lastRemoved.item.title || 'Eintrag').slice(0, 28) + '“ entfernt');
+}
+function toast(t){
+  $('toastText').textContent = t; $('toast').classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 5000);
+}
+function sheet(id, on){ $(id).classList.toggle('open', on); }
+
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const i = +b.dataset.i, act = b.dataset.act;
+  if(act === 'open') openItem(i);
+  if(act === 'done') remove(items[i].id);
+  if(act === 'up' && i > 0){ [items[i-1], items[i]] = [items[i], items[i-1]]; save(); render(); }
+  if(act === 'rename'){ editIndex = i; $('fUrl').value = items[i].url; $('fTitle').value = items[i].title; $('fHint').textContent = ''; $('addSheet').querySelector('h2').textContent = 'Eintrag bearbeiten'; sheet('addSheet', true); }
+});
+let editIndex = -1;
+
+$('undoBtn').addEventListener('click', () => {
+  if(!lastRemoved) return;
+  items.splice(lastRemoved.index, 0, lastRemoved.item); lastRemoved = null; save(); render();
+  $('toast').classList.remove('show');
+});
+$('editBtn').addEventListener('click', () => { editing = !editing; render(); });
+
+/* Hinzufügen: zuerst direkt aus der Zwischenablage, sonst Formular */
+$('addBtn').addEventListener('click', async () => {
+  editIndex = -1; $('addSheet').querySelector('h2').textContent = 'Neuer Eintrag';
+  $('fUrl').value = ''; $('fTitle').value = ''; $('fHint').textContent = '';
+  let clip = '';
+  try { clip = await navigator.clipboard.readText(); } catch(e){}
+  const p = clip && parse(clip);
+  sheet('addSheet', true);
+  if(p){ $('fUrl').value = p.url; fill(p); } else { $('fUrl').focus(); }
+});
+async function fill(p){
+  if(p.guess && !$('fTitle').value) $('fTitle').value = p.guess;
+  const t = await fetchTitle(p);
+  if(t && $('fUrl').value === p.url) $('fTitle').value = t;
+  if(!$('fTitle').value) $('fTitle').focus();
+}
+$('fUrl').addEventListener('input', () => { const p = parse($('fUrl').value); if(p){ $('fUrl').value = p.url; fill(p); } });
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const p = parse($('fUrl').value);
+  if(!p){ $('fHint').textContent = 'Das sieht nicht wie ein Link aus. Er muss mit https:// beginnen.'; return; }
+  const title = $('fTitle').value.trim() || p.guess || PLATFORMS[p.platform].name;
+  if(editIndex >= 0) Object.assign(items[editIndex], {url:p.url, open:p.open, platform:p.platform, title});
+  else items.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), url:p.url, open:p.open, platform:p.platform, title, added: Date.now()});
+  save(); render(); sheet('addSheet', false);
+});
+
+/* Zurück in der App nach dem Hören: fragen, ob der Eintrag weg kann */
+function askDone(){
+  let id = pendingDone; try { id = id || sessionStorage.getItem('hoerliste.pending'); } catch(e){}
+  const it = items.find(x => x.id === id); if(!it) return;
+  $('doneTitle').textContent = '„' + it.title + '“ fertig gehört?';
+  sheet('doneSheet', true);
+}
+function clearPending(){ pendingDone = null; try { sessionStorage.removeItem('hoerliste.pending'); } catch(e){} }
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') setTimeout(askDone, 250); });
+$('doneYes').addEventListener('click', () => { const id = pendingDone || (()=>{ try { return sessionStorage.getItem('hoerliste.pending'); } catch(e){ return null; } })(); clearPending(); sheet('doneSheet', false); remove(id); });
+
+/* Übertragen aufs iPad */
+$('menuBtn').addEventListener('click', () => { $('mHint').textContent = ''; $('importText').value = ''; sheet('menuSheet', true); });
+$('copyList').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify({hoerliste:1, items})); $('mHint').style.color = '#7ad99a'; $('mHint').textContent = 'Kopiert. Jetzt auf dem anderen Gerät einfügen.'; }
+  catch(e){ $('importText').value = JSON.stringify({hoerliste:1, items}); $('importText').select(); $('mHint').style.color = ''; $('mHint').textContent = 'Bitte den Text oben markieren und kopieren.'; }
+});
+$('importBtn').addEventListener('click', () => {
+  try {
+    const d = JSON.parse($('importText').value);
+    if(!d || !Array.isArray(d.items)) throw 0;
+    const known = new Set(items.map(x => x.id));
+    const add = d.items.filter(x => x && x.id && x.open && !known.has(x.id));
+    items = items.concat(add); save(); render(); sheet('menuSheet', false);
+    toast(add.length + ' Einträge übernommen');
+  } catch(e){ $('mHint').style.color = ''; $('mHint').textContent = 'Das ist keine kopierte Hörliste.'; }
+});
+
+document.querySelectorAll('.scrim').forEach(s => s.addEventListener('click', e => {
+  if(e.target === s || e.target.closest('[data-close]')){ s.classList.remove('open'); if(s.id === 'doneSheet') clearPending(); }
+}));
+
+render();
+if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
